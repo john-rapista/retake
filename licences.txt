@@ -1,2 +1,2 @@
 Person cut-out: MediaPipe Selfie Segmentation, Google, Apache License 2.0.
-Fonts: Anton, Playfair Display, Pacifico, Bebas Neue, Caveat, Space Mono, Abril Fatface and Montserrat, SIL Open Font License 1.1. Permanent Marker, Apache License 2.0.
+Fonts: Anton, Playfair Display, Pacifico, Bebas Neue, Caveat, Space Mono, Abril Fatface, Montserrat and Hanken Grotesk, SIL Open Font License 1.1. Permanent Marker, Apache License 2.0.
