@@ -1,3 +1,4 @@
+/* Carousel: one wide canvas cut into slides. Positions are in slide widths (x) and slide heights (y). */
 const BGROUPS=[['bl','Layouts','layout',[['tpl','Layouts']]],['bp','Photos','photos',[['pics','Photos']]],['bt','Text','text',[['text','Text']]],['bs','Stickers','add',[['add','Stickers']]],['bc','Canvas','canvas',[['canvas','Canvas']]]];
 const BV={x:0,z:1},SHAPES=[['4:5',.8],['3:4',.75],['1:1',1],['9:16',9/16],['1.91:1',1.91]];
 const bD=()=>({w:1080,h:Math.round(1080/E.doc.r)});
@@ -23,6 +24,7 @@ async function newBoard(){const f=(await pickFiles(1)).slice(0,40);if(!f.length)
 async function openBoard(r){E={kind:'board',id:r.id,made:r.made,doc:r.doc,assets:new Map(),hist:[J(r.doc)],hi:0,slot:{}};for(const k of usedBlobs(r.doc)){const b=await db.get('blobs',k);if(b){const m=await loadImg(b);E.assets.set(k,toCanvas(m,1500));dropImg(m)}}showBoard()}
 function showBoard(){strip._i=undefined;curTab='boards';tool='tpl';sel=null;sub={};BV.x=-16;BV.z=1;home.hidden=true;$('#tabs').hidden=true;ed.hidden=false;history.pushState({ed:1},'');topbar();strips();show();quiet();paint();document.fonts.ready.then(paint)}
 
+/* ---------- drawing ---------- */
 const lookC=new Map();
 function lookCv(l){const a=E.assets.get(l.a);if(!a||!l.look)return a;const L=lookOf(l.look);if(!L)return a;const k=l.a+l.look+(l.amt??100);if(!lookC.has(k)){for(const q of lookC.keys())if(q.startsWith(l.a)&&!E.doc.layers.some(z=>z.a+z.look+(z.amt??100)===q)){free(lookC.get(q));lookC.delete(q)}lookC.set(k,renderLook(a,l))}return lookC.get(k)}
 function renderLook(a,l){const g=engine(),d=blank();d.look={id:l.look,amt:l.amt??100};g.source(a);const e=flat(d);if(e.lut)g.lut(e.lut.d,e.lut.n);const c=mk(a.width,a.height);c2(c).drawImage(g.draw(e,geoMat(d.geo,a.width,a.height),[0,0,1,1],a.width,a.height,[a.width,a.height]),0,0);return c}
@@ -44,6 +46,7 @@ const cur=()=>E.doc.layers.find(l=>l.id===sel);
 const bMid=()=>geomNow?clamp((stage.clientWidth/2-geomNow.ox)/geomNow.s/geomNow.D.w,0,E.doc.n):.5;
 const bSlide=()=>clamp(Math.floor(bMid()),0,E.doc.n-1);
 
+/* ---------- touch ---------- */
 const loc=(p,l)=>{const g=geomNow,x=p[0]-(g.ox+l.x*g.D.w*g.s),y=p[1]-(g.oy+l.y*g.D.h*g.s),c=Math.cos(-(l.r||0)),s=Math.sin(-(l.r||0));return[x*c-y*s,x*s+y*c]};
 const bHit=p=>[...E.doc.layers].reverse().find(l=>{const b=boxes.get(l.id);if(!b)return 0;const[a,c]=loc(p,l),s=geomNow.s;return Math.abs(a)<Math.max(18,b.w*s/2)&&Math.abs(c)<Math.max(18,b.h*s/2)});
 function pick(l){sel=l?l.id:null;sub.inner=0;if(l){const t=l.t==='pic'?'pics':l.t==='text'&&!l.em?'text':'add';if(t!==tool){tool=t;strips()}}show();paint()}
@@ -61,6 +64,7 @@ function boardPinchStart(){const[a,b]=[...pts.values()],l=cur();pinch={d:Math.hy
 function boardPinch(){const[a,b]=[...pts.values()],k=Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,c=[(a[0]+b[0])/2,(a[1]+b[1])/2],l=pinch.l,o=pinch.o,g=pinch.g,D=g.D;if(l){if(sub.inner&&l.t==='pic')l.z=clamp((o.z||1)*k,1,8);else{l.s=clamp(o.s*k,.03,30);let r=(o.r||0)+Math.atan2(b[1]-a[1],b[0]-a[0])-pinch.an;const q=Math.round(r/(Math.PI/2))*Math.PI/2;l.r=Math.abs(r-q)<.07?q:r;l.x=o.x+(c[0]-pinch.c[0])/g.s/D.w;l.y=o.y+(c[1]-pinch.c[1])/g.s/D.h}}else{const z=clamp(pinch.v.z*k,.05,3),t=z/pinch.v.z;BV.z=z;BV.x=(pinch.c[0]+pinch.v.x)*t-c[0]}paint()}
 function boardWheel(e){if(e.ctrlKey){const p=pos(e),z=clamp(BV.z*Math.exp(-e.deltaY*.01),.05,3),t=z/BV.z;BV.x=(p[0]+BV.x)*t-p[0];BV.z=z}else BV.x+=e.deltaX||e.deltaY;paint()}
 
+/* ---------- panels ---------- */
 async function addPics(){const f=(await pickFiles(1)).slice(0,20);if(!f.length)return;toast('Adding',1);const empty=E.doc.layers.filter(l=>l.t==='pic'&&!l.a),x=bMid();let n=0;for(const q of f){try{const a=await bAsset(q),h=empty.shift();if(h)h.a=a.id;else{const l=slot([0,0,.6,.5],0);l.a=a.id;l.ar=clamp(a.c.height/a.c.width,.4,2.2);l.s=.62;l.x=x+n*.12;l.y=.5+n*.04;E.doc.layers.push(l);sel=l.id;n++}}catch(e){toast(e.message)}}quiet();commit();show();paint()}
 async function fillPic(l){const f=(await pickFiles())[0];if(!f)return;try{const a=await bAsset(f);l.a=a.id;l.z=1;l.px=l.py=0;l.cut=0;commit();show();paint()}catch(e){toast(e.message)}}
 async function cutPic(l){const src=E.assets.get(l.a),me=E;toast('Finding the person',1);try{const a=await person(src);let s=0;for(const v of a.a)s+=v>.5;if(s<400)return toast('No person found in this photo');const m=subjectMask(src,a,[]),c=mk(src.width,src.height),x=c2(c);x.drawImage(src,0,0);x.globalCompositeOperation='destination-in';x.drawImage(m,0,0,c.width,c.height);const id='a'+uid();await db.put('blobs',id,await blobOf(c));if(E!==me)return;E.assets.set(id,c);l.was=l.a;l.a=id;l.cut=1;l.bw=0;quiet();commit();show();paint()}catch(e){toast('The cut-out tool couldn’t load. Open the app once online, then try again.')}}
@@ -81,10 +85,12 @@ const BPANEL={
 };
 function swapS(i,k){const d=E.doc,j=i+k;if(j<0||j>=d.n)return;d.layers.forEach(l=>{const s=Math.floor(l.x);if(s===i)l.x+=k;else if(s===j)l.x-=k});BV.x+=k*geomNow.D.w*geomNow.s;commit();keep(show);paint()}
 
+/* ---------- preview and saving ---------- */
 function boardPreview(){const v=document.createElement('div');v.id='pv';v.style.setProperty('--r',E.doc.r);v.innerHTML=`<div class="go"></div><div class="n">${'<i></i>'.repeat(E.doc.n)}</div><button class="x" aria-label="Close preview">${ic('x')}</button>`;const D=bD(),k=.75,g=v.querySelector('.go');for(let i=0;i<E.doc.n;i++){const c=mk(D.w*k,D.h*k);bDraw(c2(c),c.width,c.height,k,-i*D.w*k,0);g.append(c)}const dots=v.querySelectorAll('.n i'),on=()=>{const i=Math.round(g.scrollLeft/Math.max(1,g.scrollWidth/E.doc.n));dots.forEach((d,j)=>d.className=i===j?'on':'')};g.onscroll=on;v.querySelector('.x').onclick=()=>{v.querySelectorAll('canvas').forEach(free);v.remove()};document.body.append(v);on()}
-async function sharp(){
+async function sharp(){ // reload big photos when a frame is larger than the working copy
   const m=new Map(),D=bD(),u=Math.min(D.w,D.h);for(const l of E.doc.layers){if(l.t!=='pic'||!l.a)continue;const a=E.assets.get(l.a);if(!a)continue;const w=l.s*u,h=w*l.ar,need=Math.max(w/a.width,h/a.height)*(l.z||1);if(need<1.1)continue;const im=await loadImg(await db.get('blobs',l.a)),c=toCanvas(im,Math.min(3600,Math.max(a.width,a.height)*need));dropImg(im);m.set(l.id,l.look?renderLook(c,l):c)}return m}
 function boardSave(){const n=E.doc.n,D=bD(),o={m:'slides'};const s=sheet('Save carousel',`<div id="s1" class="sheetc"></div><p class="soft" id="s4" style="margin:8px 0 0;font-size:13px"></p><button class="btn go w" id="s5">Prepare</button>`);const b=s.querySelector('#s5'),dr=()=>{s.querySelector('#s1').replaceChildren(chips([{t:'Separate slides',on:o.m==='slides',f:()=>{o.m='slides';dr()}},{t:'One long picture',on:o.m==='long',f:()=>{o.m='long';dr()}}]));s.querySelector('#s4').textContent=o.m==='slides'?`${n} ${n>1?'pictures':'picture'}, ${D.w} × ${D.h} each, in order`:`${n*D.w} × ${D.h}`;b.textContent='Prepare';b.onclick=run};
   const run=async()=>{b.disabled=true;b.textContent='Working';const fs=[];try{await document.fonts.ready;hiRes=await sharp();const st=stampN();if(o.m==='long'){const k=Math.min(1,Math.sqrt(cap()/(n*D.w*D.h)),16000/(n*D.w)),c=mk(n*D.w*k,D.h*k);bDraw(c2(c),c.width,c.height,k,0,0);fs.push(new File([await blobOf(c,'image/jpeg',.93)],`Carousel-${st}.jpg`,{type:'image/jpeg'}));free(c)}else for(let i=0;i<n;i++){const c=mk(D.w,D.h);bDraw(c2(c),D.w,D.h,1,-i*D.w,0);fs.push(new File([await blobOf(c,'image/jpeg',.94)],`Carousel-${st}-${String(i+1).padStart(2,'0')}.jpg`,{type:'image/jpeg'}));free(c)}
       b.disabled=false;b.textContent='Save or share';b.dataset.ready=1;b.onclick=()=>deliver(fs).then(closeSheet)}catch(e){b.disabled=false;b.textContent='Try again';toast('Couldn’t save. Close other apps and try again.')}finally{if(hiRes)hiRes.forEach(free);hiRes=null}};dr()}
 function boardMore(){sheet('This carousel',row('photos','Add photos','','ad')+row('info','What each tool does','','guide')+row('trash','Delete carousel','The photos in your gallery stay','del','bad'),{guide:guideSheet,ad(){closeSheet();addPics()},del(){ask('Delete this carousel?','The photos in your phone’s gallery stay.','Delete',async()=>{const i=E.id;E.unsaved=0;await closeEdit();await delEdit(i);tab('boards')})}})}
+const KIND={board:{groups:BGROUPS,panel:BPANEL,paint:boardPaint,overlay:boardOverlay,start:boardStart,pinch0:boardPinchStart,pinch:boardPinch,wheel:boardWheel,save:boardSave,more:boardMore,open:openBoard,dims:bD,thumb:(x,...a)=>bDraw(x,...a),close(){E.assets.forEach(free);lookC.forEach(free);lookC.clear()}}};

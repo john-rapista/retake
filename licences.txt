@@ -1,2 +1,3 @@
 Person cut-out: MediaPipe Selfie Segmentation, Google, Apache License 2.0.
 Fonts: Anton, Playfair Display, Pacifico, Bebas Neue, Caveat, Space Mono, Abril Fatface, Montserrat and Hanken Grotesk, SIL Open Font License 1.1. Permanent Marker, Apache License 2.0.
+Video reading and saving: Mediabunny and its AAC encoder, Mozilla Public License 2.0, https://github.com/Vanilagy/mediabunny. The AAC encoder uses FFmpeg's libavcodec, LGPL 2.1.
